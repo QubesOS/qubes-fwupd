@@ -16,6 +16,7 @@ Patch8: 0008-qubes-treat-remote-Enabled-field-as-a-JSON-boolean.patch
 Patch9: 0009-qubes-use-Locations-0-field-of-update-instead-of-Uri.patch
 Patch10: 0010-qubes-tests-fix-metadata-signature-timestamp-skew.patch
 Patch11: 0011-qubes-replace-PGP-with-PKCS-7-verification.patch
+Patch12: 0012-qubes-download-the-Heads-update-over-Tor-with-whonix.patch
 BuildArch: noarch
 
 BuildRequires: meson

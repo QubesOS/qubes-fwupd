@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: faycalbaklouti <133955468+faycalbaklouti@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 06:51:00 +0000
+Subject: [PATCH] qubes: download the Heads update over Tor with --whonix
+
+heads_update() fetched the metadata through sys-whonix, but called
+_download_firmware_updates() without whonix=whonix, so the .cab
+archive was downloaded through the default UpdateVM instead.
+---
+ contrib/qubes/src/qubes_fwupdmgr.py       |  4 +++-
+ contrib/qubes/test/test_qubes_fwupdmgr.py | 26 +++++++++++++++++++++++
+ 2 files changed, 29 insertions(+), 1 deletion(-)
+
+diff --git a/contrib/qubes/src/qubes_fwupdmgr.py b/contrib/qubes/src/qubes_fwupdmgr.py
+index 4f0a09605..7b275d691 100755
+--- a/contrib/qubes/src/qubes_fwupdmgr.py
++++ b/contrib/qubes/src/qubes_fwupdmgr.py
+@@ -573,7 +573,9 @@ class QubesFwupdmgr(FwupdHeads, FwupdUpdate, FwupdReceiveUpdates):
+             return EXIT_CODES["NOTHING_TO_DO"]
+         if self._parse_heads_updates(device) == EXIT_CODES["NOTHING_TO_DO"]:
+             return EXIT_CODES["NOTHING_TO_DO"]
+-        self._download_firmware_updates(self.heads_update_url, self.heads_update_sha)
++        self._download_firmware_updates(
++            self.heads_update_url, self.heads_update_sha, whonix=whonix
++        )
+         return_code = self._copy_heads_firmware(self.arch_path)
+         if return_code == EXIT_CODES["NOTHING_TO_DO"]:
+             exit(EXIT_CODES["NOTHING_TO_DO"])
+diff --git a/contrib/qubes/test/test_qubes_fwupdmgr.py b/contrib/qubes/test/test_qubes_fwupdmgr.py
+index 88f67704a..908097bb5 100755
+--- a/contrib/qubes/test/test_qubes_fwupdmgr.py
++++ b/contrib/qubes/test/test_qubes_fwupdmgr.py
+@@ -227,6 +227,32 @@ class TestQubesFwupdmgr(unittest.TestCase):
+         )
+         self.assertTrue(os.path.exists(update_path))
+ 
++    def test_heads_update_whonix(self):
++        self.q.heads_update_url = "https://fwupd.org/downloads/heads.cab"
++        self.q.heads_update_sha = "0" * 64
++        self.q.arch_path = "/nonexistent/heads.cab"
++        with (
++            patch.object(self.q, "_get_hwids"),
++            patch.object(self.q, "_download_metadata") as download_metadata,
++            patch.object(self.q, "_parse_metadata"),
++            patch.object(self.q, "_gather_firmware_version", return_value=None),
++            patch.object(self.q, "_parse_heads_updates", return_value=None),
++            patch.object(self.q, "_download_firmware_updates") as download_fw,
++            patch.object(
++                self.q,
++                "_copy_heads_firmware",
++                return_value=qfwupd.EXIT_CODES["NOTHING_TO_DO"],
++            ),
++            self.assertRaises(SystemExit),
++        ):
++            self.q.heads_update(device="x230", whonix=True)
++        download_metadata.assert_called_once_with(
++            whonix=True, metadata_url=qfwupd.METADATA_URL
++        )
++        download_fw.assert_called_once_with(
++            self.q.heads_update_url, self.q.heads_update_sha, whonix=True
++        )
++
+     def test_user_input_empty_dict(self):
+         self.assertEqual(self.q._user_input([]), -2)
+ 
