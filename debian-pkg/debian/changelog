@@ -1,3 +1,10 @@
+fwupd-qubes (2.0.16-4) unstable; urgency=medium
+
+  [ faycalbaklouti ]
+  * Download the Heads update over Tor with --whonix
+
+ -- Marek Marczykowski-Górecki <marmarek@invisiblethingslab.com>  Thu, 10 Dec 2026 14:25:07 +0100
+
 fwupd-qubes (2.0.16-3) unstable; urgency=medium
 
   * Replace PGP with PKCS#7 verification
